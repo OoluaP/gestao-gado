@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestão de Gado</title>
+<meta name="theme-color" content="#1d4a2c"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ea,#0f1611);--card:light-dark(#fff,#17211a);--ink:light-dark(#17201a,#e6ece5);--mut:light-dark(#5f6d62,#9aab9e);--line:light-dark(#e3e0d4,#263427);--g:light-dark(#1d4a2c,#173b23);--g2:light-dark(#2f6b40,#5fae76);--acc:#e08a2e;--neg:light-dark(#b3402a,#ef8068);--pos:light-dark(#2f6b40,#7cc48f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.scroll,.scrollx{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;white-space:normal;color:var(--mut);font-size:13px}.stack td:empty{display:none}.stack td.acts{padding-inline-start:0}.stack td.acts::before{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+header{background:var(--g);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;padding-top:18px}
+header h1{font-size:clamp(30px,5vw,44px);flex:1 1 260px}
+header h1 small{display:block;font:500 15px/1.3 Barlow,sans-serif;opacity:.8;margin-top:4px}
+.parsel{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.parsel label{font-size:14px;opacity:.85}
+#par{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:9px 12px;min-height:44px;color:#fff;max-width:280px}
+#par option{color:#111;background:#fff}
+#st{font-size:13px;opacity:.8;flex:1 1 auto}
+#bSair,#bSenha{min-height:36px}
+nav{display:flex;gap:2px;overflow-x:auto;width:100%}
+nav button{background:none;border:0;color:#fff;opacity:.72;padding:12px 14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;min-height:46px}
+nav button.on{opacity:1;border-color:var(--acc);font-weight:600}
+</style>
+<header><div class="wrap">
+<h1>Gestão de Gado<small>Rebanho, despesas e acerto entre sócios</small></h1>
+<div class="parsel"><label for="par">Parceria</label><select id="par"></select><button class="mini lt" data-act="par">+ Nova</button></div>
+<div id="st">Conectando…</div><button class="mini lt" id="bSenha" hidden>Trocar senha</button><button class="mini lt" id="bSair" hidden>Sair</button>
+<nav>
+<button data-tab="painel">Painel</button><button data-tab="movs">Movimentações</button><button data-tab="desp">Despesas</button><button data-tab="acertos">Pendências e acertos</button><button data-tab="cad">Cadastros</button>
+</nav></div></header>
+
+<style>
+main{padding:20px 0 70px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;align-items:center}
+.btn,.pri,.ghost,.mini{border-radius:8px;cursor:pointer;min-height:44px;padding:9px 16px;border:1px solid var(--line);background:var(--card)}
+.pri{background:var(--acc);border-color:var(--acc);color:#1b1206;font-weight:600}
+.mini{min-height:36px;padding:4px 11px;font-size:14px}
+.mini.lt{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:#fff;min-height:44px}
+.del.arm{background:var(--neg);color:#fff;border-color:var(--neg)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-bottom:20px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi b{display:block;font:700 clamp(26px,4vw,34px)/1.1 "Barlow Semi Condensed",sans-serif;margin-top:4px}
+.kpi span{color:var(--mut);font-size:14px}
+.kpi.hl{background:var(--g2);color:#fff;border-color:var(--g2)}.kpi.hl span{color:#e3f1e7}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:18px}
+.card>h2{font-size:26px;margin-bottom:6px}
+.card h3{font-size:19px;margin:14px 0 4px}
+.card p{margin:4px 0 10px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:0 18px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mut);font-size:13px;border-bottom:1px solid var(--line);padding:8px 6px}
+td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tot td{font-weight:600;border-bottom:0}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--line);white-space:nowrap}
+.tag.p{background:#f8dcbb;color:#6b3a07}.tag.ok{background:#cfe6d5;color:#1d4a2c}.tag.pa{background:#f3e7a8;color:#5c4a00}
+.neg{color:var(--neg)}.pos{color:var(--pos)}.mut{color:var(--mut)}
+.acts{white-space:nowrap;text-align:right}
+.brow{display:grid;grid-template-columns:100px minmax(0,1fr) auto;gap:10px;align-items:center;margin:6px 0}
+.trk{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.trk i{display:block;height:100%;background:var(--acc)}
+.ac{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0}
+.ac h3{margin:0 0 8px}
+.ln{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.ln.b{font-weight:700;border-top:1px solid var(--line);margin-top:4px;padding-top:6px}
+.ro [data-act],.ro [data-edit],.ro [data-del],.ro .acts{display:none!important}
+.ro .bar:empty{display:none}
+.empty ol{padding-left:22px}.empty li{margin:12px 0}
+</style>
+<main><div class="wrap" id="main"><p class="mut">Carregando…</p></div></main>
+
+<style>
+#ov{position:fixed;inset:0;background:rgba(8,18,10,.55);display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto;z-index:10}
+#ov[hidden]{display:none}
+.box{background:var(--card);border-radius:14px;width:min(660px,100%);padding:18px}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.mh h3{font-size:24px}
+.x{background:none;border:0;font-size:30px;line-height:1;cursor:pointer;min-width:44px;min-height:44px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:0 12px}
+.f{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.f[hidden],#acBox[hidden]{display:none}
+.f>span{font-size:14px;color:var(--mut)}
+.f input,.f select,.srow input,.rrow input{min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;width:100%}
+.chk{display:flex;gap:10px;align-items:center;padding:5px 0;min-height:40px;cursor:pointer}
+.chk input{width:20px;height:20px;flex:none;accent-color:var(--g2)}
+.info{background:var(--bg);border-left:4px solid var(--acc);padding:10px 12px;border-radius:6px;font-size:15px;margin:4px 0 12px}
+.info:empty{display:none}
+#acBox{border-top:1px solid var(--line);padding-top:8px}
+#acIn h4{font-size:18px;margin:14px 0 6px}
+.rrow{display:grid;grid-template-columns:minmax(0,1fr) 140px auto;gap:8px;align-items:center;margin-bottom:6px}
+.rrow small{display:block;color:var(--mut)}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) 84px auto auto;gap:8px;align-items:center;margin-bottom:6px}
+@media(max-width:520px){.srow{grid-template-columns:minmax(0,1fr) 76px}.rrow{grid-template-columns:minmax(0,1fr) 110px}.rrow .mini{grid-column:2}}
+.res{background:var(--g);color:#fff;border-radius:10px;padding:12px 14px;margin-top:12px}
+.res div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+.res hr{border:0;border-top:1px solid rgba(255,255,255,.3);margin:8px 0}
+.res .wn{color:#ffd0c2;margin:8px 0 0;font-weight:600}
+.mb{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.err{color:var(--neg);min-height:1.2em;margin:6px 0 0;font-weight:600}
+#login{position:fixed;inset:0;background:var(--g);display:flex;align-items:center;justify-content:center;padding:16px;z-index:30}#login[hidden]{display:none}
+.lbox{width:min(400px,100%)}.lbox h2{font-size:32px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.seg input{position:absolute;opacity:0}.seg span{display:block;text-align:center;padding:12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;min-height:44px}.seg input:checked+span{background:var(--g2);color:#fff;border-color:var(--g2);font-weight:600}.seg input:focus-visible+span{outline:3px solid var(--acc)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;z-index:20;max-width:90vw}
+#toast[hidden]{display:none}
+</style>
+<div id="login" hidden><form id="lf" class="box lbox">
+<h2>Gestão de Gado</h2><p class="mut">Entre para ver o rebanho</p>
+<div class="seg"><label><input type="radio" name="quem" value="admin" checked><span>Administrador</span></label><label><input type="radio" name="quem" value="visitante"><span>Visitante</span></label></div>
+<label class="f"><span>Senha</span><input type="password" id="lSenha" autocomplete="current-password" required></label>
+<p class="err" id="lErr"></p><button class="pri" style="width:100%">Entrar</button></form></div>
+<div id="ov" hidden></div>
+<div id="toast" hidden role="status"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+<script>
+{
+const CATS=['Bezerros','Garrotes','Novilhas','Bois','Vacas','Touros'];
+const TIPOS={compra:'Compra',nascimento:'Nascimento',venda:'Venda / abate',morte:'Morte',transf:'Transferência',categoria:'Mudança de categoria'};
+const DCATS=['Nutrição','Sanidade','Frete','Comissão','Outros'];
+const COLS=['propriedades','parcerias','lotes','movs','despesas','reembolsos'];
+const STS={p:'Pendente',pa:'Parcial',ok:'Reembolsado'};
+const S={};COLS.forEach(c=>S[c]=[]);
+let ro=false,ready=false,cur=null,tab='painel',fTipo='';
+try{cur=localStorage.getItem('gg_cur')||null}catch(e){}
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const nf=n=>(+n||0).toLocaleString('pt-BR',{maximumFractionDigits:2});
+const num=v=>{if(typeof v==='number')return v;v=String(v??'').replace(/[R$\s]/g,'');if(!v)return 0;if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');else if(/^-?\d{1,3}(\.\d{3})+$/.test(v))v=v.replace(/\./g,'');return parseFloat(v)||0};
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fd=s=>s?String(s).split('-').reverse().join('/'):'';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const cmp=(a,b)=>a.data<b.data?-1:a.data>b.data?1:(a.ts||0)-(b.ts||0);
+const byCat=([a],[b])=>CATS.indexOf(a)-CATS.indexOf(b);
+const lname=id=>{const l=S.lotes.find(x=>x.id===id);if(!l)return '—';const p=S.propriedades.find(x=>x.id===l.prop);return l.nome+(p?' · '+p.nome:'')};
+const sname=(R,id)=>(R.socios.find(s=>s.id===id)||{}).nome||'—';
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3800)}
+function setSt(t){$('#st').textContent=t}
+
+async function save(col,o){
+  o.id=o.id||uid();o.ts=o.ts||Date.now();o.upd=Date.now();
+  o=JSON.parse(JSON.stringify(o));
+  const i=S[col].findIndex(x=>x.id===o.id);if(i>=0)S[col][i]=o;else S[col].push(o);
+  render();
+  const {error}=await sb.from('gado_docs').upsert({col,id:o.id,data:o,updated_at:new Date().toISOString()});if(error)toast('Erro ao salvar: '+error.message);
+}
+async function del(col,id){
+  S[col]=S[col].filter(x=>x.id!==id);render();
+  const {error}=await sb.from('gado_docs').delete().eq('col',col).eq('id',id);if(error)toast('Erro ao excluir: '+error.message);
+}
+
+/* ---------- cálculo: estoque e custo médio por lote/categoria ---------- */
+function compute(skip){
+  const st={},mortes=[],vendas=[],errs={};
+  const g=(l,c)=>((st[l]??={})[c]??={q:0,c:0,s:{M:0,F:0,N:0}});
+  const add=(o,q,v,x)=>{o.q+=q;o.c+=v;if(x)for(const k in x)o.s[k]+=x[k]||0};
+  const sx=(m,q)=>m.sexo==='F'?{F:q}:m.sexo==='M'?{M:q}:{N:q};
+  for(const m of S.movs.filter(x=>x.id!==skip).sort(cmp)){
+    const q=+m.qtd||0;
+    if(m.tipo==='compra'){
+      if(m.cat==='Vacas paridas'){const b=num(m.vb)*q;add(g(m.lote,'Vacas'),q,num(m.valor)-b);const pm=+m.pM||0,pf=+m.pF||0;add(g(m.lote,'Bezerros'),q,b,{M:pm,F:pf,N:Math.max(q-pm-pf,0)})}
+      else add(g(m.lote,m.cat),q,num(m.valor),m.cat==='Bezerros'?sx(m,q):null);
+      continue;
+    }
+    if(m.tipo==='nascimento'){add(g(m.lote,m.cat),q,0,m.cat==='Bezerros'?sx(m,q):null);continue}
+    const o=g(m.lote,m.cat),bz=m.cat==='Bezerros',xs=bz?sx(m,q):null,sk=bz?Object.keys(xs)[0]:null;if(q>o.q+1e-9||(bz&&sk!=='N'&&q>o.s[sk]+1e-9))errs[m.id]=1;if(bz)o.s[sk]-=q;
+    const avg=o.q>0?o.c/o.q:0,uc=num(m.custo)>0?num(m.custo):avg,v=uc*q;o.q-=q;o.c-=v;if(o.q<=1e-9){o.q=Math.max(o.q,0);o.c=0}if(o.c<0)o.c=0;
+    if(m.tipo==='morte')mortes.push({m,v,avg:uc});
+    else if(m.tipo==='venda')vendas.push({m,cap:v,avg:uc,lb:num(m.valor)-v});
+    else if(m.tipo==='transf')add(g(m.dest,m.cat),q,v,xs);
+    else if(m.tipo==='categoria')add(g(m.lote,m.catDest),q,v,m.catDest==='Bezerros'?sx(m,q):null);
+  }
+  return {st,mortes,vendas,errs};
+}
+/* ---------- cálculo por parceria: acertos, pendências, sócios ---------- */
+function P(pid,skip){
+  const par=S.parcerias.find(p=>p.id===pid);if(!par)return null;
+  const c=compute(skip);
+  const lotes=S.lotes.filter(l=>l.parceria===pid).map(l=>l.id),inP=id=>lotes.includes(id);
+  const socios=par.socios||[],capS=(socios.find(s=>s.capital)||socios[0]||{}).id;
+  const quit={},dist={},reA={};socios.forEach(s=>{dist[s.id]=0;reA[s.id]=0});
+  let pool=0,capDevT=0,pend=[];
+  const vendas=c.vendas.filter(v=>inP(v.m.lote)).map(v=>{
+    capDevT+=v.cap;const a=v.m.acerto;
+    if(!a){pool+=v.lb;pend.push(v);return v}
+    const disp=v.lb+(a.acum?pool:0),inc=a.acum?pend:[];if(a.acum){pool=0;inc.forEach(x=>x.inAc=v.m);pend=[]}
+    let mv=0;const ml=[];(a.mortes||[]).forEach(id=>{const x=c.mortes.find(y=>y.m.id===id);if(x){quit[id]=v.m.id;mv+=x.v;ml.push(x)}});
+    const re={};let rt=0;socios.forEach(s=>{re[s.id]=num(a.reemb?.[s.id]);rt+=re[s.id];reA[s.id]+=re[s.id]});
+    const ld=disp-mv-rt,rec={},sh={};
+    socios.forEach(s=>{sh[s.id]=ld*num(s.pct)/100;dist[s.id]+=sh[s.id];rec[s.id]=sh[s.id]+re[s.id]+(s.id===capS?v.cap+mv:0)});
+    return {...v,ac:{disp,mv,rt,ld,re,sh,rec,acum:a.acum,inc,ml}};
+  });
+  const av=S.reembolsos.filter(r=>r.parceria===pid&&r.id!==skip).sort(cmp);
+  av.forEach(r=>{if(r.socio in reA)reA[r.socio]+=num(r.valor)});
+  const left={...reA},pendS={},pendC={};socios.forEach(s=>{pendS[s.id]=0;pendC[s.id]={}});
+  const desp=S.despesas.filter(d=>d.parceria===pid&&d.id!==skip).sort(cmp).map(d=>{
+    const val=num(d.valor),r=Math.min(val,Math.max(left[d.pago]||0,0));if(d.pago in left)left[d.pago]-=r;
+    const p=val-r;if(d.pago in pendS){pendS[d.pago]+=p;pendC[d.pago][d.cat]=(pendC[d.pago][d.cat]||0)+p}
+    return {d,r,p,status:p<=0.005?'ok':r>0.005?'pa':'p'};
+  });
+  const mortes=c.mortes.filter(x=>inP(x.m.lote)).map(x=>({...x,quit:quit[x.m.id]}));
+  const stock={};lotes.forEach(l=>stock[l]=c.st[l]||{});
+  const cons={};lotes.forEach(l=>Object.entries(stock[l]).forEach(([k,o])=>{const t=cons[k]??={q:0,c:0,s:{M:0,F:0,N:0}};t.q+=o.q;t.c+=o.c;for(const z in o.s)t.s[z]+=o.s[z]}));
+  return {par,socios,capS,vendas,mortes,desp,av,pendS,pendC,pool,dist,stock,cons,lotes,capDevT,errs:c.errs,
+    cab:sum(Object.values(cons).map(o=>o.q)),capEmp:sum(Object.values(cons).map(o=>o.c)),
+    mortPend:sum(mortes.filter(x=>!x.quit).map(x=>x.v)),despPend:sum(Object.values(pendS)),
+    investido:sum(S.movs.filter(m=>m.tipo==='compra'&&inP(m.lote)).map(m=>num(m.valor)))};
+}
+
+/* ---------- telas ---------- */
+const kpi=(l,v,hl)=>`<div class="kpi${hl?' hl':''}"><span>${l}</span><b>${v}</b></div>`;
+const tbl=(h,rows,cls='stack')=>`<div class="scrollx"><table class="${cls}"><thead><tr>${h.map(x=>`<th${x.n?' class="n"':''}>${x.t??x}</th>`).join('')}</tr></thead><tbody>${rows.join('')||`<tr><td colspan="${h.length}" class="mut">Nada lançado ainda.</td></tr>`}</tbody></table></div>`;
+const acts=(c,id)=>`<button class="mini" data-edit="${c}:${esc(id)}">Editar</button> <button class="mini del" data-del="${c}:${esc(id)}">Excluir</button>`;
+const HC=['Categoria',{t:'Cab.',n:1},{t:'Custo médio',n:1},{t:'Total',n:1}];
+const crow=(k,q,a)=>`<tr><td>${k}</td><td class="n">${nf(q)}</td><td class="n"><b>${brl(a)}</b></td><td class="n">${brl(a*q)}</td></tr>`;
+const catRows=o=>Object.entries(o).filter(([,x])=>x.q>0).sort(byCat).flatMap(([k,x])=>{const a=x.c/x.q;
+  if(k!=='Bezerros'||!x.s)return [crow(esc(k),x.q,a)];
+  return [['Bezerros machos',x.s.M],['Bezerras fêmeas',x.s.F],['Bezerros sem sexo informado',x.s.N]].filter(([,q])=>q>0).map(([n,q])=>crow(n,q,a))});
+const bar=R=>R&&!ro?`<div class="bar"><button class="pri" data-act="mov">+ Lançar gado</button><button class="btn" data-act="desp">+ Despesa</button><button class="btn" data-act="venda">+ Venda com acerto</button></div>`:'';
+
+const VIEWS={
+painel(R){
+  if(!R)return onboarding();
+  const lc=R.lotes.map(l=>{const rows=catRows(R.stock[l]);const tq=sum(Object.values(R.stock[l]).map(o=>o.q));return `<h3>${esc(lname(l))} <span class="mut">· ${nf(tq)} cab</span></h3>${rows.length?tbl(HC,rows):'<p class="mut">Sem gado no lote.</p>'}`}).join('');
+  const soc=R.socios.map(s=>`<tr><td>${esc(s.nome)}${s.id===R.capS?' <span class="tag">capital</span>':''}</td><td class="n">${nf(s.pct)}%</td><td class="n">${brl(R.pendS[s.id])}</td><td class="n">${s.id===R.capS?brl(R.mortPend):'—'}</td><td class="n">${brl(R.dist[s.id])}</td></tr>`);
+  return bar(R)+`<div class="kpis">${kpi('Cabeças em estoque',nf(R.cab),1)}${kpi('Capital no gado (custo)',brl(R.capEmp))}${kpi('Lucro acumulado sem acerto',brl(R.pool))}${kpi('Pendências a quitar',brl(R.mortPend+R.despPend))}</div>
+  <section class="card"><h2>Custo médio por categoria</h2><p class="mut">Média ponderada de todos os lotes da parceria. Vaca parida entra desmembrada (vaca + bezerro de pé); bezerro nascido entra com custo zero.</p>${tbl(HC,catRows(R.cons))}</section>
+  <div class="grid2"><section class="card"><h2>Estoque por lote</h2>${lc||'<p class="mut">Nenhum lote nesta parceria. <button class="mini" data-act="lote">+ Lote</button></p>'}</section>
+  <section class="card"><h2>Sócios</h2>${tbl(['Sócio',{t:'Lucro',n:1},{t:'Despesas a reembolsar',n:1},{t:'Mortes a repor',n:1},{t:'Lucro já recebido',n:1}],soc)}
+  <p class="mut" style="margin-top:12px">Capital investido em compras: <b>${brl(R.investido)}</b> · devolvido nas vendas: <b>${brl(R.capDevT)}</b></p></section></div>`;
+},
+movs(R){
+  if(!R)return onboarding();
+  const vm={},mm={};R.vendas.forEach(v=>vm[v.m.id]=v);R.mortes.forEach(x=>mm[x.m.id]=x);
+  const list=S.movs.filter(m=>R.lotes.includes(m.lote)&&(!fTipo||m.tipo===fTipo)).sort(cmp).reverse();
+  const rows=list.map(m=>{
+    const q=+m.qtd||0;let d=m.cat==='Bezerros'&&m.sexo?(m.sexo==='F'?'Fêmea · ':'Macho · '):m.cat==='Vacas paridas'&&(m.pM||m.pF)?`Bezerros de pé: ${m.pM||0} M / ${m.pF||0} F · `:'';
+    if(m.tipo==='compra')d+=m.cat==='Vacas paridas'?`${brl(num(m.valor)/q)}/par → vaca ${brl(num(m.valor)/q-num(m.vb))} + bezerro ${brl(m.vb)}`:`${brl(num(m.valor)/q)}/cab`;
+    else if(m.tipo==='nascimento')d+='Custo zero';
+    else if(m.tipo==='venda'){const v=vm[m.id];if(v)d+=`Capital ${brl(v.cap)} · lucro bruto <b class="${v.lb<0?'neg':'pos'}">${brl(v.lb)}</b> ${v.ac?'<span class="tag ok">acerto</span>':v.inAc?`<span class="tag ok">no acerto de ${fd(v.inAc.data)}</span>`:'<span class="tag">sem acerto</span>'}`}
+    else if(m.tipo==='morte'){const x=mm[m.id];if(x)d+=`Prejuízo ${brl(x.v)} ${x.quit?'<span class="tag ok">reposto</span>':'<span class="tag p">pendente</span>'}`;if(m.causa)d+=' · '+esc(m.causa)}
+    else if(m.tipo==='transf')d+='→ '+esc(lname(m.dest));
+    else if(m.tipo==='categoria')d+='→ '+esc(m.catDest);
+    if(m.custo)d+=' <span class="tag">custo informado</span>';
+    if(m.peso)d+=` · ${nf(m.peso)} kg/cab`;
+    if(m.obs)d+=` · <span class="mut">${esc(m.obs)}</span>`;
+    if(R.errs[m.id])d+=' <b class="neg">Estoque insuficiente na data</b>';
+    return `<tr><td>${fd(m.data)}</td><td>${esc(TIPOS[m.tipo]||m.tipo)}</td><td>${esc(lname(m.lote))}</td><td>${esc(m.cat)}</td><td class="n">${nf(q)}</td><td class="n">${m.valor?brl(m.valor):'—'}</td><td>${d}</td><td class="acts">${acts('movs',m.id)}</td></tr>`;
+  });
+  return bar(R)+`<section class="card"><h2>Movimentações de gado</h2><div class="bar"><label for="fTipo" class="mut">Filtrar</label><select id="fTipo" class="btn"><option value="">Todas</option>${Object.entries(TIPOS).map(([k,v])=>`<option value="${k}"${k===fTipo?' selected':''}>${v}</option>`).join('')}</select></div>${tbl(['Data','Tipo','Lote','Categoria',{t:'Cab.',n:1},{t:'Valor',n:1},'Detalhe',''],rows)}</section>`;
+},
+desp(R){
+  if(!R)return onboarding();
+  const tot={};R.desp.forEach(x=>tot[x.d.cat]=(tot[x.d.cat]||0)+num(x.d.valor));
+  const mx=Math.max(1,...Object.values(tot)),T=sum(Object.values(tot));
+  const bars=DCATS.filter(c=>tot[c]).map(c=>`<div class="brow"><span>${c}</span><span class="trk"><i style="width:${(tot[c]/mx*100).toFixed(1)}%"></i></span><b class="n">${brl(tot[c])}</b></div>`).join('');
+  const rows=[...R.desp].reverse().map(x=>`<tr><td>${fd(x.d.data)}</td><td>${esc(x.d.cat)}</td><td>${x.d.lote?esc(lname(x.d.lote)):'Geral'}</td><td>${esc(x.d.desc)}</td><td>${esc(sname(R,x.d.pago))}</td><td class="n">${brl(x.d.valor)}</td><td class="n">${brl(x.r)}</td><td><span class="tag ${x.status}">${STS[x.status]}</span></td><td class="acts">${acts('despesas',x.d.id)}</td></tr>`);
+  return bar(R)+`<section class="card"><h2>Despesas · ${brl(T)}</h2>${bars||'<p class="mut">Nenhuma despesa lançada.</p>'}</section>
+  <section class="card"><h2>Lançamentos</h2><p class="mut">O reembolso abate das despesas mais antigas de cada sócio, seja no acerto de uma venda ou num reembolso avulso.</p>${tbl(['Data','Categoria','Lote','Descrição','Pago por',{t:'Valor',n:1},{t:'Reembolsado',n:1},'Status',''],rows)}</section>`;
+},
+acertos(R){
+  if(!R)return onboarding();
+  const mp=R.mortes.filter(x=>!x.quit);
+  const mr=mp.map(x=>`<tr><td>${fd(x.m.data)}</td><td>${esc(lname(x.m.lote))}</td><td>${esc(x.m.cat)}</td><td class="n">${nf(x.m.qtd)}</td><td class="n">${brl(x.avg)}</td><td class="n"><b>${brl(x.v)}</b></td></tr>`);
+  const usedC=DCATS.filter(c=>R.socios.some(s=>R.pendC[s.id][c]>0.005));
+  const dr=usedC.map(c=>`<tr><td>${c}</td>${R.socios.map(s=>`<td class="n">${R.pendC[s.id][c]>0.005?brl(R.pendC[s.id][c]):'—'}</td>`).join('')}</tr>`);
+  if(dr.length)dr.push(`<tr class="tot"><td>Total</td>${R.socios.map(s=>`<td class="n">${brl(R.pendS[s.id])}</td>`).join('')}</tr>`);
+  const ln=(k,v,b)=>`<div class="ln${b?' b':''}"><span>${k}</span><span class="n">${brl(v)}</span></div>`;
+  const it=(d,dt,q,cu,ve,lu)=>`<tr><td>${d}</td><td>${fd(dt)}</td><td class="n">${nf(q)}</td><td class="n">${brl(cu)}</td><td class="n">${ve==null?'—':brl(ve)}</td><td class="n">${brl(cu*q)}</td><td class="n">${ve==null?'—':brl(ve*q)}</td><td class="n"><b class="${lu<0?'neg':'pos'}">${brl(lu)}</b></td></tr>`;
+  const vrow=x=>it(esc(x.m.cat)+(x.m.obs?' <span class="mut">· '+esc(x.m.obs)+'</span>':''),x.m.data,x.m.qtd,x.avg,num(x.m.valor)/x.m.qtd,x.lb);
+  const hist=R.vendas.filter(v=>v.ac).reverse().map(v=>`<div class="ac"><h3>Acerto ${fd(v.m.data)}</h3>
+    ${tbl(['Descrição','Data',{t:'Qtd.',n:1},{t:'Custo',n:1},{t:'Venda',n:1},{t:'Total custo',n:1},{t:'Total venda',n:1},{t:'Lucro',n:1}],[...v.ac.inc.map(vrow),vrow(v),...v.ac.ml.map(x=>it(esc(x.m.cat)+' <span class="tag p">morte</span>'+(x.m.obs?' <span class="mut">· '+esc(x.m.obs)+'</span>':''),x.m.data,x.m.qtd,x.avg,null,-x.v))])}
+    ${ln('Capital devolvido a '+esc(sname(R,R.capS)),v.cap+sum(v.ac.inc.map(x=>x.cap)))}${ln('Lucro das vendas − mortes',v.ac.disp-v.ac.mv)}
+    ${R.socios.filter(s=>v.ac.re[s.id]).map(s=>ln('− Reembolso de despesas a '+esc(s.nome),v.ac.re[s.id])).join('')}${ln('Lucro dividido',v.ac.ld,1)}
+    ${R.socios.map(s=>ln('<b>'+esc(s.nome)+'</b> · '+nf(s.pct)+'% do lucro',v.ac.sh[s.id])).join('')}
+    <div class="bar" style="margin:8px 0 0"><button class="mini" data-edit="movs:${esc(v.m.id)}">Editar acerto</button></div></div>`).join('');
+  const sa=R.vendas.filter(v=>!v.ac&&!v.inAc).reverse().map(v=>`<tr><td>${fd(v.m.data)}</td><td>${nf(v.m.qtd)} ${esc(v.m.cat)}</td><td class="n">${brl(v.m.valor)}</td><td class="n">${brl(v.cap)}</td><td class="n">${brl(v.lb)}</td></tr>`);
+  const avr=[...R.av].reverse().map(r=>`<tr><td>${fd(r.data)}</td><td>${esc(sname(R,r.socio))}</td><td class="n">${brl(r.valor)}</td><td>${esc(r.obs)}</td><td class="acts">${acts('reembolsos',r.id)}</td></tr>`);
+  return bar(R)+`<div class="kpis">${kpi('Mortes a repor',brl(R.mortPend))}${kpi('Despesas a reembolsar',brl(R.despPend))}${kpi('Lucro acumulado sem acerto',brl(R.pool),1)}</div>
+  <div class="grid2"><section class="card"><h2>Mortes pendentes</h2><p class="mut">Prejuízo pelo custo médio da categoria na data da morte. Volta para ${esc(sname(R,R.capS))} no acerto em que for marcado.</p>${tbl(['Data','Lote','Categoria',{t:'Cab.',n:1},{t:'Custo médio',n:1},{t:'Prejuízo',n:1}],mr)}</section>
+  <section class="card"><h2>Despesas a reembolsar</h2><p class="mut">Por quem pagou e por categoria.</p>${dr.length?tbl(['Categoria',...R.socios.map(s=>({t:esc(s.nome),n:1}))],dr):'<p class="mut">Nada pendente.</p>'}<div class="bar" style="margin-top:12px"><button class="btn" data-act="reemb">Reembolso avulso</button></div></section></div>
+  <section class="card"><h2>Acertos feitos</h2>${hist||'<p class="mut">Nenhum acerto ainda. Use “+ Venda com acerto”.</p>'}</section>
+  <div class="grid2"><section class="card"><h2>Vendas sem acerto</h2><p class="mut">O lucro bruto delas fica acumulado e pode entrar no próximo acerto.</p>${tbl(['Data','Venda',{t:'Valor',n:1},{t:'Capital',n:1},{t:'Lucro bruto',n:1}],sa)}</section>
+  <section class="card"><h2>Reembolsos avulsos</h2>${tbl(['Data','Para',{t:'Valor',n:1},'Obs.',''],avr)}</section></div>`;
+},
+cad(R){
+  const pr=S.propriedades.map(p=>`<tr><td><b>${esc(p.nome)}</b></td><td>${esc(p.mun)}</td><td class="n">${p.area?esc(p.area)+' ha':'—'}</td><td class="acts">${acts('propriedades',p.id)}</td></tr>`);
+  const pa=S.parcerias.map(p=>`<tr><td><b>${esc(p.nome)}</b></td><td>Lucro</td><td>${(p.socios||[]).map(s=>esc(s.nome)+' '+nf(s.pct)+'%'+(s.capital?' (capital)':'')).join(' · ')}</td><td class="acts">${acts('parcerias',p.id)}</td></tr>`);
+  const lo=S.lotes.map(l=>`<tr><td><b>${esc(l.nome)}</b></td><td>${esc((S.propriedades.find(p=>p.id===l.prop)||{}).nome)}</td><td>${esc((S.parcerias.find(p=>p.id===l.parceria)||{}).nome)}</td><td class="acts">${acts('lotes',l.id)}</td></tr>`);
+  return `<section class="card"><h2>Propriedades</h2>${tbl(['Fazenda','Município',{t:'Área',n:1},''],pr)}<div class="bar" style="margin-top:12px"><button class="btn" data-act="prop">+ Propriedade</button></div></section>
+  <section class="card"><h2>Parcerias e sócios</h2>${tbl(['Parceria','Tipo','Sócios',''],pa)}<div class="bar" style="margin-top:12px"><button class="btn" data-act="par">+ Parceria</button></div></section>
+  <section class="card"><h2>Lotes</h2><p class="mut">Cada lote fica numa fazenda e pertence a uma parceria. Transferência entre fazendas = mover gado de um lote para outro.</p>${tbl(['Lote','Fazenda','Parceria',''],lo)}<div class="bar" style="margin-top:12px"><button class="btn" data-act="lote">+ Lote</button></div></section>`;
+}};
+function onboarding(){
+  return `<section class="card empty"><h2>Comece por aqui</h2><p>Cadastre a estrutura uma vez; depois é só lançar.</p><ol>
+  <li>Propriedades (fazendas) <button class="mini" data-act="prop">+ Propriedade</button></li>
+  <li>Parceria e sócios, com o % de cada um e quem entra com o capital <button class="mini" data-act="par">+ Parceria</button></li>
+  <li>Lotes, ligando cada lote a uma fazenda e a uma parceria <button class="mini" data-act="lote">+ Lote</button></li>
+  <li>Compras, nascimentos, vendas, mortes e despesas.</li></ol></section>`;
+}
+function render(){
+  if(ready&&S.parcerias.length&&!S.parcerias.find(p=>p.id===cur))cur=S.parcerias[0].id;
+  if(ready)try{localStorage.setItem('gg_cur',cur||'')}catch(e){}
+  $('#par').innerHTML=S.parcerias.length?S.parcerias.map(p=>`<option value="${esc(p.id)}"${p.id===cur?' selected':''}>${esc(p.nome)}</option>`).join(''):'<option>Nenhuma parceria</option>';
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  if(!ready){$('#main').innerHTML='<p class="mut">Carregando dados…</p>';return}
+  const R=cur?P(cur):null;
+  $('#main').innerHTML=(VIEWS[tab]||VIEWS.painel)(R);
+}
+
+/* ---------- formulários ---------- */
+const fld=(l,inner,attr='')=>`<label class="f" ${attr}><span>${l}</span>${inner}</label>`;
+const inp=(n,v,x='')=>`<input name="${n}" value="${esc(v??'')}" ${x}>`;
+const opts=(arr,v)=>arr.map(([k,t])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(t)}</option>`).join('');
+function closeM(){$('#ov').hidden=true;$('#ov').innerHTML=''}
+function modal(title,body,onSave,mount){
+  $('#ov').innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="mh"><h3>${esc(title)}</h3><button type="button" class="x" data-close aria-label="Fechar">×</button></div><form id="mf" novalidate>${body}<p class="err" id="mErr"></p><div class="mb"><button type="button" class="ghost" data-close>Cancelar</button><button class="pri">Salvar</button></div></form></div>`;
+  $('#ov').hidden=false;
+  const f=$('#mf');
+  f.onsubmit=e=>{e.preventDefault();const r=onSave(f);if(typeof r==='string')$('#mErr').textContent=r;else closeM()};
+  mount&&mount(f);
+  f.querySelector('input,select')?.focus();
+}
+function needPar(){if(!cur){toast('Cadastre uma parceria primeiro');formPar();return true}return false}
+
+function formProp(p0){
+  const p=p0||{};
+  modal(p0?'Editar propriedade':'Nova propriedade',
+    fld('Nome da fazenda',inp('nome',p.nome))+`<div class="g2">${fld('Município',inp('mun',p.mun))}${fld('Área (ha)',inp('area',p.area,'inputmode="decimal"'))}</div>`,
+    f=>{const E=f.elements,n=E.nome.value.trim();if(!n)return 'Informe o nome da fazenda';save('propriedades',{...p,nome:n,mun:E.mun.value.trim(),area:E.area.value.trim()})});
+}
+function formLote(l0){
+  if(!S.propriedades.length){toast('Cadastre uma propriedade primeiro');return formProp()}
+  if(!S.parcerias.length){toast('Cadastre uma parceria primeiro');return formPar()}
+  const l=l0||{parceria:cur,prop:S.propriedades[0].id};
+  modal(l0?'Editar lote':'Novo lote',
+    fld('Nome do lote',inp('nome',l.nome,'placeholder="Ex.: Vacas de cria, Recria 2027"'))+`<div class="g2">${fld('Fazenda',`<select name="prop">${opts(S.propriedades.map(p=>[p.id,p.nome]),l.prop)}</select>`)}${fld('Parceria',`<select name="parceria">${opts(S.parcerias.map(p=>[p.id,p.nome]),l.parceria)}</select>`)}</div>`,
+    f=>{const E=f.elements,n=E.nome.value.trim();if(!n)return 'Informe o nome do lote';save('lotes',{...l,nome:n,prop:E.prop.value,parceria:E.parceria.value})});
+}
+function formPar(p0){
+  const p=p0?JSON.parse(JSON.stringify(p0)):{nome:'',tipo:'lucro',socios:[{id:uid(),nome:'Paulo Vitor',pct:50,capital:true},{id:uid(),nome:'Marcola',pct:50}]};
+  const row=s=>`<div class="srow" data-sid="${esc(s.id)}"><input class="sn" value="${esc(s.nome)}" placeholder="Nome do sócio" aria-label="Nome"><input class="sp" value="${esc(s.pct)}" inputmode="decimal" aria-label="% do lucro"><label class="chk"><input type="radio" name="cap"${s.capital?' checked':''}> capital</label><button type="button" class="mini" data-rm>Remover</button></div>`;
+  modal(p0?'Editar parceria':'Nova parceria',
+    `<div class="g2">${fld('Nome da parceria',inp('nome',p.nome,'placeholder="Ex.: Parceria Marcola"'))}${fld('Tipo',`<select name="tipo"><option value="lucro">Parceria de lucro</option><option disabled>Parceria de bezerro (em breve)</option></select>`)}</div>
+    <p class="mut" style="margin:2px 0 8px">Sócios · % do lucro · quem entra com o capital (recebe o capital de volta e as mortes repostas). Pasto e mão de obra do parceiro não entram na conta.</p>
+    <div id="srows">${p.socios.map(row).join('')}</div><button type="button" class="mini" id="addS">+ Sócio</button>`,
+    f=>{
+      const nome=f.elements.nome.value.trim();if(!nome)return 'Informe o nome da parceria';
+      const socios=[...f.querySelectorAll('.srow')].map(r=>({id:r.dataset.sid,nome:r.querySelector('.sn').value.trim(),pct:num(r.querySelector('.sp').value),capital:r.querySelector('[name=cap]').checked}));
+      if(socios.length<2)return 'A parceria precisa de pelo menos 2 sócios';
+      if(socios.some(s=>!s.nome))return 'Preencha o nome de todos os sócios';
+      if(Math.abs(sum(socios.map(s=>s.pct))-100)>0.01)return 'A soma dos percentuais precisa dar 100%';
+      if(!socios.some(s=>s.capital))return 'Marque qual sócio entra com o capital';
+      const o={...p,nome,tipo:'lucro',socios};o.id=o.id||uid();if(!p0)cur=o.id;save('parcerias',o);
+    },
+    f=>{f.addEventListener('click',e=>{
+      if(e.target.id==='addS'){$('#srows').insertAdjacentHTML('beforeend',row({id:uid(),nome:'',pct:0}))}
+      const rm=e.target.closest('[data-rm]');if(rm&&f.querySelectorAll('.srow').length>2)rm.closest('.srow').remove();
+    })});
+}
+function formDesp(d0){
+  if(needPar())return;
+  const R0=P(cur,d0?.id),lot=S.lotes.filter(l=>l.parceria===cur);
+  const d=d0||{data:today(),cat:'Nutrição',pago:R0.capS,lote:''};
+  modal(d0?'Editar despesa':'Nova despesa',
+    `<div class="g2">${fld('Data',inp('data',d.data,'type="date"'))}${fld('Categoria',`<select name="cat">${opts(DCATS.map(c=>[c,c]),d.cat)}</select>`)}${fld('Lote',`<select name="lote"><option value="">Geral da parceria</option>${opts(lot.map(l=>[l.id,lname(l.id)]),d.lote)}</select>`)}${fld('Valor (R$)',inp('valor',d.valor!=null?nf(d.valor):'','inputmode="decimal" placeholder="0,00"'))}</div>
+    ${fld('Descrição',inp('desc',d.desc,'placeholder="Ex.: sal mineral 40 sacos, vacina aftosa"'))}
+    <div class="f"><span>Quem pagou</span>${R0.socios.map(s=>`<label class="chk"><input type="radio" name="pago" value="${esc(s.id)}"${s.id===d.pago?' checked':''}> ${esc(s.nome)}</label>`).join('')}</div>
+    <p class="mut">Fica como pendente a reembolsar para quem pagou, até ser quitada num acerto ou num reembolso avulso.</p>`,
+    f=>{const E=f.elements,v=num(E.valor.value),pg=f.querySelector('[name=pago]:checked');
+      if(!E.data.value)return 'Informe a data';if(!(v>0))return 'Informe o valor';if(!pg)return 'Marque quem pagou';
+      save('despesas',{...d,parceria:cur,data:E.data.value,cat:E.cat.value,lote:E.lote.value,valor:v,desc:E.desc.value.trim(),pago:pg.value})});
+}
+function formReemb(r0){
+  if(needPar())return;
+  const R0=P(cur,r0?.id),r=r0||{data:today(),socio:(R0.socios.find(s=>R0.pendS[s.id]>0)||R0.socios[0]||{}).id};
+  modal(r0?'Editar reembolso avulso':'Reembolso avulso',
+    `<p class="mut" style="margin-top:0">Reembolso feito por fora, sem venda. Abate das despesas pendentes mais antigas do sócio.</p>
+    <div class="g2">${fld('Data',inp('data',r.data,'type="date"'))}${fld('Reembolsar',`<select name="socio">${opts(R0.socios.map(s=>[s.id,s.nome+' · pendente '+brl(R0.pendS[s.id])]),r.socio)}</select>`)}${fld('Valor (R$)',inp('valor',r.valor!=null?nf(r.valor):'','inputmode="decimal" placeholder="0,00"'))}${fld('Observação',inp('obs',r.obs))}</div>`,
+    f=>{const E=f.elements,v=num(E.valor.value),s=E.socio.value;
+      if(!(v>0))return 'Informe o valor';if(v>R0.pendS[s]+0.005)return 'Valor maior que o pendente de '+sname(R0,s)+' ('+brl(R0.pendS[s])+')';
+      save('reembolsos',{...r,parceria:cur,data:E.data.value,socio:s,valor:v,obs:E.obs.value.trim()})});
+}
+function formMov(m0,o2={}){
+  if(needPar())return;
+  const lot=S.lotes.filter(l=>l.parceria===cur);
+  if(!lot.length){toast('Cadastre um lote nesta parceria primeiro');return formLote()}
+  const R0=P(cur,m0?.id);
+  const m=m0?{...m0}:{tipo:o2.tipo||'compra',data:today(),lote:lot[0].id,cat:o2.tipo==='venda'?'Bois':'Bezerros'};
+  const lopt=v=>opts(lot.map(l=>[l.id,lname(l.id)]),v);
+  const copt=(v,p)=>opts([...CATS,...(p?['Vacas paridas']:[])].map(c=>[c,c]),v);
+  const ac0=m.acerto||{};
+  const pm=R0.mortes.filter(x=>!x.quit);
+  let calcAc=null;
+  const body=`<div class="g2">
+    ${fld('Tipo',`<select name="tipo">${opts(Object.entries(TIPOS),m.tipo)}</select>`)}
+    ${fld('Data',inp('data',m.data,'type="date"'))}
+    ${fld('Lote',`<select name="lote">${lopt(m.lote)}</select>`)}
+    ${fld('Categoria',`<select name="cat">${copt(m.cat,1)}</select>`)}
+    ${fld('Cabeças',inp('qtd',m.qtd,'inputmode="numeric"'))}
+    ${fld('Valor total (R$)',inp('valor',m.valor!=null?nf(m.valor):'','inputmode="decimal" placeholder="0,00"'),'data-t="compra venda"')}
+    ${fld('Sexo',`<select name="sexo">${opts([['M','Macho'],['F','Fêmea']],m.sexo||'M')}</select>`,'data-t="bez"')}
+    ${fld('Bezerros de pé machos',inp('pM',m.pM,'inputmode="numeric"'),'data-t="parida"')}
+    ${fld('Bezerras de pé fêmeas',inp('pF',m.pF,'inputmode="numeric"'),'data-t="parida"')}
+    ${fld('Valor do bezerro de pé (R$/cab)',inp('vb',m.vb!=null?nf(m.vb):'','inputmode="decimal"'),'data-t="parida"')}
+    ${fld('Custo por cabeça (opcional)',inp('custo',m.custo!=null?nf(m.custo):'','inputmode="decimal"'),'data-t="venda morte"')}
+    ${fld('Peso médio (kg/cab)',inp('peso',m.peso,'inputmode="decimal" placeholder="opcional"'),'data-t="compra venda"')}
+    ${fld('Lote de destino',`<select name="dest">${lopt(m.dest||(lot[1]||lot[0]).id)}</select>`,'data-t="transf"')}
+    ${fld('Nova categoria',`<select name="catDest">${copt(m.catDest||'Garrotes')}</select>`,'data-t="categoria"')}
+    ${fld('Causa',inp('causa',m.causa,'placeholder="opcional"'),'data-t="morte"')}
+  </div>${fld('Observação',inp('obs',m.obs,'placeholder="opcional"'))}
+  <div class="info" id="mInfo"></div>
+  <div id="acBox" data-t="venda"><label class="chk"><input type="checkbox" name="acOn"${m.acerto||o2.acerto?' checked':''}> <b>Fazer acerto de pendências nesta venda</b></label><div id="acIn"></div></div>`;
+  modal(m0?'Editar lançamento':(o2.tipo==='venda'?'Venda com acerto':'Lançar gado'),body,f=>{
+    const E=f.elements,t=E.tipo.value,q=Math.round(num(E.qtd.value));
+    if(!E.data.value)return 'Informe a data';
+    if(!(q>0))return 'Informe a quantidade de cabeças';
+    const o={...m,tipo:t,data:E.data.value,lote:E.lote.value,cat:E.cat.value,qtd:q,obs:E.obs.value.trim()};
+    ['valor','vb','peso','dest','catDest','causa','acerto','custo','sexo','pM','pF'].forEach(k=>delete o[k]);
+    if(o.cat==='Vacas paridas'&&t!=='compra')return 'Vaca parida só existe na compra; depois ela vira Vacas + Bezerros';
+    if(t==='compra'||t==='venda'){o.valor=num(E.valor.value);if(!(o.valor>0))return 'Informe o valor total';const p=num(E.peso.value);if(p)o.peso=p}
+    if(o.cat==='Vacas paridas'){o.vb=num(E.vb.value);if(!(o.vb>0))return 'Informe o valor do bezerro de pé';if(o.vb>=o.valor/q)return 'O bezerro de pé não pode valer mais que o par';o.pM=Math.round(num(E.pM.value));o.pF=Math.round(num(E.pF.value));if(o.pM+o.pF!==q)return `Machos + fêmeas de pé precisam somar ${q}`}
+    if(o.cat==='Bezerros'||(t==='categoria'&&o.catDest==='Bezerros'))o.sexo=E.sexo.value;
+    if(t==='transf'){o.dest=E.dest.value;if(o.dest===o.lote)return 'Escolha um lote de destino diferente'}
+    if(t==='categoria'){o.catDest=E.catDest.value;if(o.catDest===o.cat)return 'Escolha uma categoria diferente'}
+    if(t==='morte'&&E.causa.value.trim())o.causa=E.causa.value.trim();
+    if((t==='venda'||t==='morte')&&num(E.custo.value)>0)o.custo=num(E.custo.value);
+    if(!['compra','nascimento'].includes(t)){const s=(R0.stock[o.lote]||{})[o.cat]||{q:0,s:{}};if(q>s.q+1e-9)return `Só há ${nf(s.q)} cabeça(s) de ${o.cat} nesse lote`;if(o.cat==='Bezerros'&&q>(s.s[o.sexo]||0)+1e-9)return `Só há ${nf(s.s[o.sexo]||0)} ${o.sexo==='F'?'bezerra(s)':'bezerro(s) macho'} nesse lote`}
+    if(t==='venda'&&E.acOn.checked){const r=calcAc();if(r.err)return r.err;o.acerto={acum:r.acum,reemb:r.re,mortes:r.mortes}}
+    save('movs',o);
+  },f=>{
+    const E=f.elements,val=n=>E[n]?.value??'';
+    const stk=(l,c)=>(R0.stock[l]||{})[c]||{q:0,c:0};
+    const base=()=>{const o=stk(val('lote'),val('cat')),q=num(val('qtd')),ma=o.q?o.c/o.q:0,avg=num(val('custo'))>0?num(val('custo')):ma;E.custo.placeholder='média: '+brl(ma);return {o,q,avg,ma,cap:avg*q,lb:num(val('valor'))-avg*q}};
+    const avgB=()=>{const b=stk(val('lote'),'Bezerros'),c=R0.cons.Bezerros;return b.q?b.c/b.q:(c&&c.q?c.c/c.q:0)};
+    calcAc=()=>{
+      const b=base(),acum=!!E.acum?.checked,disp=b.lb+(acum?R0.pool:0),re={};let rt=0,err='';
+      R0.socios.forEach(s=>{const v=num(val('re_'+s.id));if(v){re[s.id]=v;rt+=v}if(v>R0.pendS[s.id]+0.005)err=`Reembolso de ${s.nome} maior que o pendente (${brl(R0.pendS[s.id])})`});
+      const mortes=[...f.querySelectorAll('input[name=mo]:checked')].map(i=>i.value);
+      const mv=sum(mortes.map(id=>(pm.find(x=>x.m.id===id)||{}).v||0)),ld=disp-mv-rt;
+      if(!err&&ld<-0.005)err='Reembolsos + prejuízos passam do lucro disponível nesta venda';
+      const rec={};R0.socios.forEach(s=>rec[s.id]=ld*num(s.pct)/100+(re[s.id]||0)+(s.id===R0.capS?b.cap+mv:0));
+      return {acum,disp,re,rt,mortes,mv,ld,rec,err,b};
+    };
+    const resumo=()=>{const el=$('#acRes');if(!el)return;const r=calcAc();
+      el.innerHTML=[['Lucro bruto da venda',r.b.lb],...(r.acum?[['+ Lucro acumulado',R0.pool]]:[]),['− Reembolsos',r.rt],['− Prejuízos (mortes)',r.mv],['Lucro a dividir',r.ld]].map(([k,v])=>`<div><span>${k}</span><b>${brl(v)}</b></div>`).join('')
+      +'<hr>'+R0.socios.map(s=>`<div><span>${esc(s.nome)} recebe</span><b>${brl(r.rec[s.id])}</b></div>`).join('')+(r.err?`<p class="wn">${esc(r.err)}</p>`:'')};
+    const buildAc=()=>{const box=$('#acIn');if(!E.acOn.checked){box.innerHTML='';return}
+      box.innerHTML=`${Math.abs(R0.pool)>0.005?`<label class="chk"><input type="checkbox" name="acum"${ac0.acum!==false?' checked':''}> Incluir lucro acumulado de vendas sem acerto (${brl(R0.pool)})</label>`:''}
+      <h4>Reembolso de despesas</h4>${R0.socios.map(s=>`<div class="rrow"><span>Reembolsar ${esc(s.nome)}<small>pendente ${brl(R0.pendS[s.id])}</small></span><input name="re_${esc(s.id)}" inputmode="decimal" placeholder="0,00" value="${ac0.reemb?.[s.id]?esc(nf(ac0.reemb[s.id])):''}" aria-label="Reembolso ${esc(s.nome)}"><button type="button" class="mini" data-fill="${esc(s.id)}">Tudo</button></div>`).join('')}
+      <h4>Descontar prejuízo (mortes pendentes)</h4>${pm.length?pm.map(x=>`<label class="chk"><input type="checkbox" name="mo" value="${esc(x.m.id)}"${(ac0.mortes||[]).includes(x.m.id)?' checked':''}> ${fd(x.m.data)} · ${esc(x.m.cat)} · ${nf(x.m.qtd)} cab · ${esc(lname(x.m.lote))} · <b>${brl(x.v)}</b></label>`).join(''):'<p class="mut">Nenhuma morte pendente.</p>'}
+      <div class="res" id="acRes"></div>`;resumo()};
+    const upd=()=>{
+      const t=val('tipo'),parida=t==='compra'&&val('cat')==='Vacas paridas';
+      f.querySelectorAll('[data-t]').forEach(el=>{const ts=el.dataset.t.split(' ');el.hidden=!(ts.includes(t)||(parida&&ts.includes('parida'))||(ts.includes('bez')&&(val('cat')==='Bezerros'||(t==='categoria'&&val('catDest')==='Bezerros'))))});
+      const b=base(),{o,q,avg}=b,v=num(val('valor')),cat=esc(val('cat'));let h='';
+      if(t==='compra'){
+        if(parida){const vb=num(val('vb')),ov=stk(val('lote'),'Vacas'),ob=stk(val('lote'),'Bezerros');
+          h=`Par (vaca + bezerro): <b>${brl(q?v/q:0)}</b> → vaca <b>${brl(q?v/q-vb:0)}</b> + bezerro <b>${brl(vb)}</b>`
+          +`<br>Média atual dos bezerros: ${brl(avgB())}`
+          +`<br>Nova média no lote · vacas: <b>${brl((ov.c+v-q*vb)/((ov.q+q)||1))}</b> · bezerros: <b>${brl((ob.c+q*vb)/((ob.q+q)||1))}</b>`}
+        else h=`Média desta compra: <b>${brl(q?v/q:0)}</b>/cab · nova média de ${cat} no lote: <b>${brl((o.c+v)/((o.q+q)||1))}</b>`;
+      }else if(t==='nascimento')h=`Entra com custo zero. Média de ${cat} no lote passa para <b>${brl(o.c/((o.q+q)||1))}</b>`;
+      else{h=`Em estoque: ${nf(o.q)} cab de ${cat} · custo médio <b>${brl(b.ma)}</b>`+(b.ma!==avg?` · usando custo informado <b>${brl(avg)}</b>`:'');
+        if(q>o.q)h+=` <b class="neg">· quantidade maior que o estoque</b>`;
+        if(t==='morte')h+=`<br>Prejuízo a repor: <b>${brl(avg*q)}</b>`;
+        if(t==='venda')h+=`<br>Capital devolvido: <b>${brl(b.cap)}</b> · lucro bruto: <b class="${b.lb<0?'neg':''}">${brl(b.lb)}</b>`;
+        if(t==='transf'||t==='categoria')h+=`<br>Leva o custo junto: ${brl(avg*q)}`}
+      $('#mInfo').innerHTML=h;
+      if(t==='venda')resumo();
+    };
+    f.addEventListener('input',e=>{if(e.target.name!=='acOn')upd()});
+    f.addEventListener('change',e=>{const n=e.target.name;
+      if(n==='acOn')buildAc();
+      if((n==='cat'||n==='lote'||n==='tipo')&&val('tipo')==='compra'&&val('cat')==='Vacas paridas'&&!val('vb')){const a=avgB();if(a)E.vb.value=nf(Math.round(a*100)/100)}
+      upd()});
+    f.addEventListener('click',e=>{const b=e.target.closest('[data-fill]');if(b){E['re_'+b.dataset.fill].value=nf(R0.pendS[b.dataset.fill]);upd()}});
+    buildAc();upd();
+  });
+}
+function blockDel(c,id){
+  if(c==='propriedades'&&S.lotes.some(l=>l.prop===id))return 'Há lotes nessa fazenda. Mova ou exclua os lotes antes.';
+  if(c==='parcerias'&&(S.lotes.some(l=>l.parceria===id)||S.despesas.some(d=>d.parceria===id)))return 'Há lotes ou despesas nessa parceria.';
+  if(c==='lotes'&&S.movs.some(m=>m.lote===id||m.dest===id))return 'Há movimentações nesse lote.';
+  if(c==='movs'){const R=P(cur);if(R&&R.mortes.some(x=>x.m.id===id&&x.quit))return 'Essa morte já foi reposta num acerto. Edite o acerto antes.'}
+  return '';
+}
+
+/* ---------- eventos ---------- */
+const FORMS={propriedades:formProp,parcerias:formPar,lotes:formLote,movs:formMov,despesas:formDesp,reembolsos:formReemb};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(ro&&(b.dataset.act||b.dataset.edit||b.dataset.del))return;
+  if(b.dataset.tab){tab=b.dataset.tab;render();scrollTo(0,0);return}
+  if(b.hasAttribute('data-close')){closeM();return}
+  const a=b.dataset.act;
+  if(a){({prop:()=>formProp(),par:()=>formPar(),lote:()=>formLote(),mov:()=>formMov(),venda:()=>formMov(null,{tipo:'venda',acerto:1}),desp:()=>formDesp(),reemb:()=>formReemb()})[a]?.();return}
+  if(b.dataset.edit){const [c,id]=b.dataset.edit.split(':');const o=S[c]?.find(x=>x.id===id);if(o)FORMS[c](o);return}
+  if(b.dataset.del){
+    if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Confirmar?';setTimeout(()=>{b.classList.remove('arm');b.textContent='Excluir'},3000);return}
+    const [c,id]=b.dataset.del.split(':'),why=blockDel(c,id);if(why){toast(why);return}del(c,id);
+  }
+});
+document.addEventListener('change',e=>{if(e.target.id==='par'){cur=e.target.value;render()}if(e.target.id==='fTipo'){fTipo=e.target.value;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeM()});
+
+/* ---------- banco de dados (Supabase) ---------- */
+const C=window.GADO_CONFIG||{};
+const sb=C.supabaseUrl&&window.supabase?window.supabase.createClient(C.supabaseUrl,C.supabaseAnonKey):null;
+let chan=null;
+async function carregar(){
+  setSt('Carregando dados…');COLS.forEach(c=>S[c]=[]);
+  for(let from=0;;from+=1000){
+    const {data,error}=await sb.from('gado_docs').select('col,id,data').range(from,from+999);
+    if(error){setSt('Erro ao ler os dados: '+error.message);return}
+    data.forEach(r=>{if(S[r.col])S[r.col].push({...r.data,id:r.id})});
+    if(data.length<1000)break;
+  }
+  ready=true;render();
+  chan?.unsubscribe();
+  chan=sb.channel('gado').on('postgres_changes',{event:'*',schema:'public',table:'gado_docs'},p=>{
+    const n=p.new&&p.new.col?p.new:null,o=p.old||{};
+    if(p.eventType==='DELETE'){if(S[o.col])S[o.col]=S[o.col].filter(x=>x.id!==o.id)}
+    else if(n&&S[n.col]){const d={...n.data,id:n.id},k=S[n.col].findIndex(x=>x.id===n.id);if(k>=0)S[n.col][k]=d;else S[n.col].push(d)}
+    if($('#ov').hidden)render();
+  }).subscribe();
+}
+async function entrar(session){
+  const {data:p}=await sb.from('gado_perfis').select('nome,admin').eq('id',session.user.id).maybeSingle();
+  if(!p){setSt('Usuário sem acesso liberado.');await sb.auth.signOut();return}
+  ro=!p.admin;document.body.classList.toggle('ro',ro);
+  $('#login').hidden=true;$('#bSair').hidden=false;$('#bSenha').hidden=ro;
+  await carregar();
+  setSt(ro?'Visitante · somente leitura':'Administrador · '+(p.nome||'')+' · dados online');
+}
+render();
+if(!sb){ready=true;render();setSt('Falta configurar o config.js com o endereço do Supabase.')}
+else{
+  sb.auth.getSession().then(({data:{session}})=>{if(session)entrar(session);else{$('#login').hidden=false;setSt('')}});
+  sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){ready=false;COLS.forEach(c=>S[c]=[]);chan?.unsubscribe();$('#login').hidden=false;$('#bSair').hidden=true;$('#bSenha').hidden=true;render()}});
+  $('#lf').addEventListener('submit',async e=>{e.preventDefault();$('#lErr').textContent='';
+    const quem=document.querySelector('[name=quem]:checked').value,email=(C.usuarios||{})[quem];
+    const {data,error}=await sb.auth.signInWithPassword({email,password:$('#lSenha').value});
+    if(error){$('#lErr').textContent='Senha incorreta.';return}
+    $('#lSenha').value='';entrar(data.session)});
+  $('#bSair').addEventListener('click',()=>sb.auth.signOut());
+  $('#bSenha').addEventListener('click',()=>{if(ro)return;
+    modal('Trocar senha do administrador',fld('Nova senha',`<input type="password" name="s1" autocomplete="new-password" minlength="6">`)+fld('Repita a nova senha',`<input type="password" name="s2" autocomplete="new-password">`)+'<p class="mut">Mínimo de 6 caracteres. Vale a partir do próximo login.</p>',
+    f=>{const a=f.elements.s1.value,b=f.elements.s2.value;if(a.length<6)return 'A senha precisa ter pelo menos 6 caracteres';if(a!==b)return 'As duas senhas não conferem';
+      sb.auth.updateUser({password:a}).then(({error})=>toast(error?'Não foi possível trocar: '+error.message:'Senha trocada.'))})});
+}
+}
+</script>
+</body>
+</html>
