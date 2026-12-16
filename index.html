@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Gestão de Gado</title>
 <meta name="theme-color" content="#1d4a2c"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -35,19 +35,38 @@ header h1 small{display:block;font:500 15px/1.3 Barlow,sans-serif;opacity:.8;mar
 #st{font-size:13px;opacity:.8;flex:1 1 auto}
 #bSair,#bSenha{min-height:36px}
 nav{display:flex;gap:2px;overflow-x:auto;width:100%}
-nav button{background:none;border:0;color:#fff;opacity:.72;padding:12px 14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;min-height:46px}
+nav button{flex:none;background:none;border:0;color:#fff;opacity:.72;padding:12px 14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;min-height:46px}
 nav button.on{opacity:1;border-color:var(--acc);font-weight:600}
+@media(max-width:700px){
+header .wrap{padding-top:calc(10px + env(safe-area-inset-top));gap:8px 10px}
+header h1{font-size:26px;flex:1 1 100%}header h1 small{display:none}
+.parsel{flex:1 1 100%}.parsel label{display:none}#par{flex:1;max-width:none}
+#st{font-size:12px;padding-bottom:10px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--g);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:0;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 12px rgba(0,0,0,.25);overflow:visible}
+nav button{padding:12px 2px 14px;font-size:13px;border-bottom:0;border-top:3px solid transparent;min-height:56px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav button.on{border-top-color:var(--acc)}
+}
 </style>
 <header><div class="wrap">
 <h1>Gestão de Gado<small>Rebanho, despesas e acerto entre sócios</small></h1>
 <div class="parsel"><label for="par">Parceria</label><select id="par"></select><button class="mini lt" data-act="par">+ Nova</button></div>
 <div id="st">Conectando…</div><button class="mini lt" id="bSenha" hidden>Trocar senha</button><button class="mini lt" id="bSair" hidden>Sair</button>
 <nav>
-<button data-tab="painel">Painel</button><button data-tab="movs">Movimentações</button><button data-tab="desp">Despesas</button><button data-tab="acertos">Pendências e acertos</button><button data-tab="cad">Cadastros</button>
+<button data-tab="painel">Painel</button><button data-tab="movs">Gado</button><button data-tab="desp">Despesas</button><button data-tab="acertos">Acertos</button><button data-tab="cad">Cadastros</button>
 </nav></div></header>
 
 <style>
 main{padding:20px 0 70px}
+@media(max-width:700px){main{padding:14px 0 calc(90px + env(safe-area-inset-bottom))}
+main .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}main .kpi{padding:10px 12px}main .kpi span{font-size:12px;line-height:1.25;display:block}main .kpi b{font-size:20px}
+main table.plain{font-size:14px}main table.plain td,main table.plain th{padding:7px 4px}
+main .cmp thead{display:none}main .cmp tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
+main .cmp td{border:0;padding:0}main .cmp td:first-child{color:var(--mut);font-size:13px;flex:0 0 100%}main .cmp td.n{margin-left:auto;font-weight:600}
+main .cmp td:last-child{flex:0 0 100%}main .cmp tr.tot td:first-child{flex:1 1 auto;color:inherit}
+.bar .pri,.bar .btn{flex:1 1 auto;font-size:14px;padding:8px 10px}
+.sec>summary{padding:12px}.sb{padding:0 12px 12px}.card{border-radius:10px;margin-bottom:12px}
+.sr{font-size:12px}#toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+.box{padding:14px}#ov{padding:10px 6px}}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;align-items:center}
 .btn,.pri,.ghost,.mini{border-radius:8px;cursor:pointer;min-height:44px;padding:9px 16px;border:1px solid var(--line);background:var(--card)}
 .pri{background:var(--acc);border-color:var(--acc);color:#1b1206;font-weight:600}
@@ -247,17 +266,17 @@ const bar=R=>R&&!ro?`<div class="bar"><button class="pri" data-act="mov">+ Lanç
 
 const openS=new Set(['cat','movs','dcat','mp','dr']),moreS=new Set();
 const sec=(k,t,right,body)=>`<details class="card sec" data-k="${k}"${openS.has(k)?' open':''}><summary><h2>${t}</h2><span class="sr">${right||''}<span class="tg"></span></span></summary><div class="sb">${body}</div></details>`;
-const tblL=(k,h,rows,n=8)=>{const all=moreS.has(k)||rows.length<=n;return tbl(h,all?rows:rows.slice(0,n))+(rows.length>n?`<button class="mini more" data-more="${k}">${all?'Mostrar menos':'Mostrar mais ('+(rows.length-n)+')'}</button>`:'')};
+const tblL=(k,h,rows,n=8,cls='cmp')=>{const all=moreS.has(k)||rows.length<=n;return tbl(h,all?rows:rows.slice(0,n),cls)+(rows.length>n?`<button class="mini more" data-more="${k}">${all?'Mostrar menos':'Mostrar mais ('+(rows.length-n)+')'}</button>`:'')};
 const det=(k,inner)=>`<details class="rd" data-k="${k}"${openS.has(k)?' open':''}><summary>detalhes</summary><div>${inner}</div></details>`;
 const ln=(k,v,b)=>`<div class="ln${b?' b':''}"><span>${k}</span><span class="n">${brl(v)}</span></div>`;
 const VIEWS={
 painel(R){
   if(!R)return onboarding();
   const cm=R.cab?R.capEmp/R.cab:0;
-  const lc=R.lotes.map(l=>{const rows=catRows(R.stock[l]);const tq=sum(Object.values(R.stock[l]).map(o=>o.q));return `<h3>${esc(lname(l))} <span class="mut">· ${nf(tq)} cab</span></h3>${rows.length?tbl(HC,rows):'<p class="mut">Sem gado no lote.</p>'}`}).join('');
+  const lc=R.lotes.map(l=>{const rows=catRows(R.stock[l]);const tq=sum(Object.values(R.stock[l]).map(o=>o.q));return `<h3>${esc(lname(l))} <span class="mut">· ${nf(tq)} cab</span></h3>${rows.length?tbl(HC,rows,'plain'):'<p class="mut">Sem gado no lote.</p>'}`}).join('');
   const soc=R.socios.map(s=>`<tr><td>${esc(s.nome)}${s.id===R.capS?' <span class="tag">capital</span>':''}</td><td class="n">${nf(s.pct)}%</td><td class="n">${brl(R.pendS[s.id])}</td><td class="n">${s.id===R.capS?brl(R.mortPend):'—'}</td><td class="n">${brl(R.dist[s.id])}</td></tr>`);
   return bar(R)+`<div class="kpis">${kpi('Cabeças',nf(R.cab),1)}${kpi('Custo médio por cabeça',brl(cm))}${kpi('Pendências a quitar',brl(R.mortPend+R.despPend))}${kpi('Lucro acumulado sem acerto',brl(R.pool))}</div>`
-  +sec('cat','Custo médio por categoria',brl(R.capEmp)+' no gado',`<p class="mut">Vaca parida entra desmembrada (vaca + bezerro de pé); bezerro nascido entra com custo zero.</p>${tbl(HC,catRows(R.cons))}`)
+  +sec('cat','Custo médio por categoria',brl(R.capEmp)+' no gado',`<p class="mut">Vaca parida entra desmembrada (vaca + bezerro de pé); bezerro nascido entra com custo zero.</p>${tbl(HC,catRows(R.cons),'plain')}`)
   +sec('lotes','Estoque por lote',R.lotes.length+' lote(s)',lc||'<p class="mut">Nenhum lote nesta parceria.</p>')
   +sec('socios','Sócios',R.socios.map(s=>esc(s.nome)+' '+nf(s.pct)+'%').join(' · '),tbl(['Sócio',{t:'Lucro',n:1},{t:'Despesas a reembolsar',n:1},{t:'Mortes a repor',n:1},{t:'Lucro já recebido',n:1}],soc)+`<p class="mut" style="margin-top:12px">Capital investido em compras: <b>${brl(R.investido)}</b> · devolvido nas vendas: <b>${brl(R.capDevT)}</b></p>`);
 },
@@ -279,7 +298,7 @@ movs(R){
     if(m.peso)d+=` · ${nf(m.peso)} kg/cab`;
     d+=`<br><span class="mut">${esc(lname(m.lote))}${m.obs?' · '+esc(m.obs):''}</span>`;
     const tag=m.tipo==='morte'&&mm[m.id]&&!mm[m.id].quit?' <span class="tag p">pendente</span>':R.errs[m.id]?' <b class="neg">!</b>':'';
-    return `<tr><td>${fd(m.data)}</td><td>${esc(TIPOS[m.tipo]||m.tipo)}${tag}</td><td>${esc(m.cat)}${sx}</td><td class="n">${nf(q)}</td><td class="n">${m.valor?brl(m.valor):'—'}</td><td>${det('m_'+m.id,d+`<div class="bar" style="margin:8px 0 0">${acts('movs',m.id)}</div>`)}</td></tr>`;
+    return `<tr><td>${fd(m.data)}</td><td>${esc(TIPOS[m.tipo]||m.tipo)}${tag}</td><td>${esc(m.cat)}${sx}</td><td class="n">${nf(q)} cab</td><td class="n">${m.valor?brl(m.valor):'—'}</td><td>${det('m_'+m.id,d+`<div class="bar" style="margin:8px 0 0">${acts('movs',m.id)}</div>`)}</td></tr>`;
   });
   return bar(R)+sec('movs','Movimentações',list.length+' lançamentos',`<div class="bar"><label for="fTipo" class="mut">Filtrar</label><select id="fTipo" class="btn"><option value="">Todas</option>${Object.entries(TIPOS).map(([k,v])=>`<option value="${k}"${k===fTipo?' selected':''}>${v}</option>`).join('')}</select></div>${tblL('movs',['Data','Tipo','Categoria',{t:'Cab.',n:1},{t:'Valor',n:1},''],rows,10)}`);
 },
@@ -296,7 +315,7 @@ desp(R){
 acertos(R){
   if(!R)return onboarding();
   const mp=R.mortes.filter(x=>!x.quit);
-  const mr=mp.map(x=>`<tr><td>${fd(x.m.data)}</td><td>${esc(x.m.cat)}${x.m.obs?' <span class="mut">· '+esc(x.m.obs)+'</span>':''}</td><td class="n">${nf(x.m.qtd)}</td><td class="n"><b>${brl(x.v)}</b></td></tr>`);
+  const mr=mp.map(x=>`<tr><td>${fd(x.m.data)}</td><td>${esc(x.m.cat)}${x.m.obs?' <span class="mut">· '+esc(x.m.obs)+'</span>':''}</td><td class="n">${nf(x.m.qtd)} cab</td><td class="n"><b>${brl(x.v)}</b></td></tr>`);
   const usedC=DCATS.filter(c=>R.socios.some(s=>R.pendC[s.id][c]>0.005));
   const dr=usedC.map(c=>`<tr><td>${c}</td>${R.socios.map(s=>`<td class="n">${R.pendC[s.id][c]>0.005?brl(R.pendC[s.id][c]):'—'}</td>`).join('')}</tr>`);
   if(dr.length)dr.push(`<tr class="tot"><td>Total</td>${R.socios.map(s=>`<td class="n">${brl(R.pendS[s.id])}</td>`).join('')}</tr>`);
