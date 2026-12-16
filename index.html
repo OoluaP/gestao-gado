@@ -81,6 +81,14 @@ tr.tot td{font-weight:600;border-bottom:0}
 .ln.b{font-weight:700;border-top:1px solid var(--line);margin-top:4px;padding-top:6px}
 .ro [data-act],.ro [data-edit],.ro [data-del],.ro .acts{display:none!important}
 .ro .bar:empty{display:none}
+.sec{padding:0}.sec>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;list-style:none;min-height:56px}.sec>summary::-webkit-details-marker,.ac>summary::-webkit-details-marker{display:none}
+.sec>summary h2{font-size:22px;margin:0}.sb{padding:0 16px 16px}
+.sr{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px;text-align:right}
+.tg::after{content:'mostrar detalhes ▾';color:var(--g2);font-weight:600;white-space:nowrap}details[open]>summary .tg::after{content:'ocultar ▴'}
+.rd>summary{cursor:pointer;color:var(--g2);font-size:14px;font-weight:600;min-height:32px;display:flex;align-items:center}.rd>div{font-size:14px;padding:6px 0;min-width:200px}
+.ac>summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;padding:4px 0}
+.more{margin-top:10px;width:100%}
+@media(max-width:600px){.tg::after{content:'▾'}details[open]>summary .tg::after{content:'▴'}.sec>summary h2{font-size:19px}}
 .empty ol{padding-left:22px}.empty li{margin:12px 0}
 </style>
 <main><div class="wrap" id="main"><p class="mut">Carregando…</p></div></main>
@@ -237,78 +245,87 @@ const catRows=o=>Object.entries(o).filter(([,x])=>x.q>0).sort(byCat).flatMap(([k
   return [['Bezerros machos',x.s.M],['Bezerras fêmeas',x.s.F],['Bezerros sem sexo informado',x.s.N]].filter(([,q])=>q>0).map(([n,q])=>crow(n,q,a))});
 const bar=R=>R&&!ro?`<div class="bar"><button class="pri" data-act="mov">+ Lançar gado</button><button class="btn" data-act="desp">+ Despesa</button><button class="btn" data-act="venda">+ Venda com acerto</button></div>`:'';
 
+const openS=new Set(['cat','movs','dcat','mp','dr']),moreS=new Set();
+const sec=(k,t,right,body)=>`<details class="card sec" data-k="${k}"${openS.has(k)?' open':''}><summary><h2>${t}</h2><span class="sr">${right||''}<span class="tg"></span></span></summary><div class="sb">${body}</div></details>`;
+const tblL=(k,h,rows,n=8)=>{const all=moreS.has(k)||rows.length<=n;return tbl(h,all?rows:rows.slice(0,n))+(rows.length>n?`<button class="mini more" data-more="${k}">${all?'Mostrar menos':'Mostrar mais ('+(rows.length-n)+')'}</button>`:'')};
+const det=(k,inner)=>`<details class="rd" data-k="${k}"${openS.has(k)?' open':''}><summary>detalhes</summary><div>${inner}</div></details>`;
+const ln=(k,v,b)=>`<div class="ln${b?' b':''}"><span>${k}</span><span class="n">${brl(v)}</span></div>`;
 const VIEWS={
 painel(R){
   if(!R)return onboarding();
+  const cm=R.cab?R.capEmp/R.cab:0;
   const lc=R.lotes.map(l=>{const rows=catRows(R.stock[l]);const tq=sum(Object.values(R.stock[l]).map(o=>o.q));return `<h3>${esc(lname(l))} <span class="mut">· ${nf(tq)} cab</span></h3>${rows.length?tbl(HC,rows):'<p class="mut">Sem gado no lote.</p>'}`}).join('');
   const soc=R.socios.map(s=>`<tr><td>${esc(s.nome)}${s.id===R.capS?' <span class="tag">capital</span>':''}</td><td class="n">${nf(s.pct)}%</td><td class="n">${brl(R.pendS[s.id])}</td><td class="n">${s.id===R.capS?brl(R.mortPend):'—'}</td><td class="n">${brl(R.dist[s.id])}</td></tr>`);
-  return bar(R)+`<div class="kpis">${kpi('Cabeças em estoque',nf(R.cab),1)}${kpi('Capital no gado (custo)',brl(R.capEmp))}${kpi('Lucro acumulado sem acerto',brl(R.pool))}${kpi('Pendências a quitar',brl(R.mortPend+R.despPend))}</div>
-  <section class="card"><h2>Custo médio por categoria</h2><p class="mut">Média ponderada de todos os lotes da parceria. Vaca parida entra desmembrada (vaca + bezerro de pé); bezerro nascido entra com custo zero.</p>${tbl(HC,catRows(R.cons))}</section>
-  <div class="grid2"><section class="card"><h2>Estoque por lote</h2>${lc||'<p class="mut">Nenhum lote nesta parceria. <button class="mini" data-act="lote">+ Lote</button></p>'}</section>
-  <section class="card"><h2>Sócios</h2>${tbl(['Sócio',{t:'Lucro',n:1},{t:'Despesas a reembolsar',n:1},{t:'Mortes a repor',n:1},{t:'Lucro já recebido',n:1}],soc)}
-  <p class="mut" style="margin-top:12px">Capital investido em compras: <b>${brl(R.investido)}</b> · devolvido nas vendas: <b>${brl(R.capDevT)}</b></p></section></div>`;
+  return bar(R)+`<div class="kpis">${kpi('Cabeças',nf(R.cab),1)}${kpi('Custo médio por cabeça',brl(cm))}${kpi('Pendências a quitar',brl(R.mortPend+R.despPend))}${kpi('Lucro acumulado sem acerto',brl(R.pool))}</div>`
+  +sec('cat','Custo médio por categoria',brl(R.capEmp)+' no gado',`<p class="mut">Vaca parida entra desmembrada (vaca + bezerro de pé); bezerro nascido entra com custo zero.</p>${tbl(HC,catRows(R.cons))}`)
+  +sec('lotes','Estoque por lote',R.lotes.length+' lote(s)',lc||'<p class="mut">Nenhum lote nesta parceria.</p>')
+  +sec('socios','Sócios',R.socios.map(s=>esc(s.nome)+' '+nf(s.pct)+'%').join(' · '),tbl(['Sócio',{t:'Lucro',n:1},{t:'Despesas a reembolsar',n:1},{t:'Mortes a repor',n:1},{t:'Lucro já recebido',n:1}],soc)+`<p class="mut" style="margin-top:12px">Capital investido em compras: <b>${brl(R.investido)}</b> · devolvido nas vendas: <b>${brl(R.capDevT)}</b></p>`);
 },
 movs(R){
   if(!R)return onboarding();
   const vm={},mm={};R.vendas.forEach(v=>vm[v.m.id]=v);R.mortes.forEach(x=>mm[x.m.id]=x);
   const list=S.movs.filter(m=>R.lotes.includes(m.lote)&&(!fTipo||m.tipo===fTipo)).sort(cmp).reverse();
   const rows=list.map(m=>{
-    const q=+m.qtd||0;let d=m.cat==='Bezerros'&&m.sexo?(m.sexo==='F'?'Fêmea · ':'Macho · '):m.cat==='Vacas paridas'&&(m.pM||m.pF)?`Bezerros de pé: ${m.pM||0} M / ${m.pF||0} F · `:'';
-    if(m.tipo==='compra')d+=m.cat==='Vacas paridas'?`${brl(num(m.valor)/q)}/par → vaca ${brl(num(m.valor)/q-num(m.vb))} + bezerro ${brl(m.vb)}`:`${brl(num(m.valor)/q)}/cab`;
+    const q=+m.qtd||0;let d='';
+    const sx=m.cat==='Bezerros'&&m.sexo?(m.sexo==='F'?' F':' M'):'';
+    if(m.cat==='Vacas paridas'&&(m.pM||m.pF))d+=`Bezerros de pé: ${m.pM||0} M / ${m.pF||0} F<br>`;
+    if(m.tipo==='compra')d+=m.cat==='Vacas paridas'?`${brl(num(m.valor)/q)}/par → vaca ${brl(num(m.valor)/q-num(m.vb))} + bezerro ${brl(m.vb)}`:`Média: ${brl(num(m.valor)/q)}/cab`;
     else if(m.tipo==='nascimento')d+='Custo zero';
-    else if(m.tipo==='venda'){const v=vm[m.id];if(v)d+=`Capital ${brl(v.cap)} · lucro bruto <b class="${v.lb<0?'neg':'pos'}">${brl(v.lb)}</b> ${v.ac?'<span class="tag ok">acerto</span>':v.inAc?`<span class="tag ok">no acerto de ${fd(v.inAc.data)}</span>`:'<span class="tag">sem acerto</span>'}`}
-    else if(m.tipo==='morte'){const x=mm[m.id];if(x)d+=`Prejuízo ${brl(x.v)} ${x.quit?'<span class="tag ok">reposto</span>':'<span class="tag p">pendente</span>'}`;if(m.causa)d+=' · '+esc(m.causa)}
-    else if(m.tipo==='transf')d+='→ '+esc(lname(m.dest));
-    else if(m.tipo==='categoria')d+='→ '+esc(m.catDest);
-    if(m.custo)d+=' <span class="tag">custo informado</span>';
+    else if(m.tipo==='venda'){const v=vm[m.id];if(v)d+=`Capital ${brl(v.cap)} · lucro bruto <b class="${v.lb<0?'neg':'pos'}">${brl(v.lb)}</b> · ${v.ac?'acerto':v.inAc?'no acerto de '+fd(v.inAc.data):'sem acerto'}`}
+    else if(m.tipo==='morte'){const x=mm[m.id];if(x)d+=`Prejuízo ${brl(x.v)} · ${x.quit?'reposto':'pendente'}`;if(m.causa)d+=' · '+esc(m.causa)}
+    else if(m.tipo==='transf')d+='Para '+esc(lname(m.dest));
+    else if(m.tipo==='categoria')d+='Virou '+esc(m.catDest);
+    if(m.custo)d+=' · custo informado '+brl(m.custo)+'/cab';
     if(m.peso)d+=` · ${nf(m.peso)} kg/cab`;
-    if(m.obs)d+=` · <span class="mut">${esc(m.obs)}</span>`;
-    if(R.errs[m.id])d+=' <b class="neg">Estoque insuficiente na data</b>';
-    return `<tr><td>${fd(m.data)}</td><td>${esc(TIPOS[m.tipo]||m.tipo)}</td><td>${esc(lname(m.lote))}</td><td>${esc(m.cat)}</td><td class="n">${nf(q)}</td><td class="n">${m.valor?brl(m.valor):'—'}</td><td>${d}</td><td class="acts">${acts('movs',m.id)}</td></tr>`;
+    d+=`<br><span class="mut">${esc(lname(m.lote))}${m.obs?' · '+esc(m.obs):''}</span>`;
+    const tag=m.tipo==='morte'&&mm[m.id]&&!mm[m.id].quit?' <span class="tag p">pendente</span>':R.errs[m.id]?' <b class="neg">!</b>':'';
+    return `<tr><td>${fd(m.data)}</td><td>${esc(TIPOS[m.tipo]||m.tipo)}${tag}</td><td>${esc(m.cat)}${sx}</td><td class="n">${nf(q)}</td><td class="n">${m.valor?brl(m.valor):'—'}</td><td>${det('m_'+m.id,d+`<div class="bar" style="margin:8px 0 0">${acts('movs',m.id)}</div>`)}</td></tr>`;
   });
-  return bar(R)+`<section class="card"><h2>Movimentações de gado</h2><div class="bar"><label for="fTipo" class="mut">Filtrar</label><select id="fTipo" class="btn"><option value="">Todas</option>${Object.entries(TIPOS).map(([k,v])=>`<option value="${k}"${k===fTipo?' selected':''}>${v}</option>`).join('')}</select></div>${tbl(['Data','Tipo','Lote','Categoria',{t:'Cab.',n:1},{t:'Valor',n:1},'Detalhe',''],rows)}</section>`;
+  return bar(R)+sec('movs','Movimentações',list.length+' lançamentos',`<div class="bar"><label for="fTipo" class="mut">Filtrar</label><select id="fTipo" class="btn"><option value="">Todas</option>${Object.entries(TIPOS).map(([k,v])=>`<option value="${k}"${k===fTipo?' selected':''}>${v}</option>`).join('')}</select></div>${tblL('movs',['Data','Tipo','Categoria',{t:'Cab.',n:1},{t:'Valor',n:1},''],rows,10)}`);
 },
 desp(R){
   if(!R)return onboarding();
   const tot={};R.desp.forEach(x=>tot[x.d.cat]=(tot[x.d.cat]||0)+num(x.d.valor));
   const mx=Math.max(1,...Object.values(tot)),T=sum(Object.values(tot));
   const bars=DCATS.filter(c=>tot[c]).map(c=>`<div class="brow"><span>${c}</span><span class="trk"><i style="width:${(tot[c]/mx*100).toFixed(1)}%"></i></span><b class="n">${brl(tot[c])}</b></div>`).join('');
-  const rows=[...R.desp].reverse().map(x=>`<tr><td>${fd(x.d.data)}</td><td>${esc(x.d.cat)}</td><td>${x.d.lote?esc(lname(x.d.lote)):'Geral'}</td><td>${esc(x.d.desc)}</td><td>${esc(sname(R,x.d.pago))}</td><td class="n">${brl(x.d.valor)}</td><td class="n">${brl(x.r)}</td><td><span class="tag ${x.status}">${STS[x.status]}</span></td><td class="acts">${acts('despesas',x.d.id)}</td></tr>`);
-  return bar(R)+`<section class="card"><h2>Despesas · ${brl(T)}</h2>${bars||'<p class="mut">Nenhuma despesa lançada.</p>'}</section>
-  <section class="card"><h2>Lançamentos</h2><p class="mut">O reembolso abate das despesas mais antigas de cada sócio, seja no acerto de uma venda ou num reembolso avulso.</p>${tbl(['Data','Categoria','Lote','Descrição','Pago por',{t:'Valor',n:1},{t:'Reembolsado',n:1},'Status',''],rows)}</section>`;
+  const rows=[...R.desp].reverse().map(x=>`<tr><td>${fd(x.d.data)}</td><td>${esc(x.d.desc||x.d.cat)}</td><td>${esc(sname(R,x.d.pago))}</td><td class="n">${brl(x.d.valor)}</td><td><span class="tag ${x.status}">${STS[x.status]}</span></td><td>${det('d_'+x.d.id,`Categoria: ${esc(x.d.cat)}<br>Lote: ${x.d.lote?esc(lname(x.d.lote)):'Geral'}<br>Reembolsado: ${brl(x.r)} · falta ${brl(x.p)}<div class="bar" style="margin:8px 0 0">${acts('despesas',x.d.id)}</div>`)}</td></tr>`);
+  return bar(R)+`<div class="kpis">${kpi('Total de despesas',brl(T),1)}${R.socios.map(s=>kpi('A reembolsar · '+esc(s.nome),brl(R.pendS[s.id]))).join('')}</div>`
+  +sec('dcat','Por categoria',brl(T),bars||'<p class="mut">Nenhuma despesa lançada.</p>')
+  +sec('dl','Lançamentos',R.desp.length+' despesas','<p class="mut">O reembolso abate das despesas mais antigas de cada sócio.</p>'+tblL('dl',['Data','Descrição','Pago por',{t:'Valor',n:1},'Status',''],rows,10));
 },
 acertos(R){
   if(!R)return onboarding();
   const mp=R.mortes.filter(x=>!x.quit);
-  const mr=mp.map(x=>`<tr><td>${fd(x.m.data)}</td><td>${esc(lname(x.m.lote))}</td><td>${esc(x.m.cat)}</td><td class="n">${nf(x.m.qtd)}</td><td class="n">${brl(x.avg)}</td><td class="n"><b>${brl(x.v)}</b></td></tr>`);
+  const mr=mp.map(x=>`<tr><td>${fd(x.m.data)}</td><td>${esc(x.m.cat)}${x.m.obs?' <span class="mut">· '+esc(x.m.obs)+'</span>':''}</td><td class="n">${nf(x.m.qtd)}</td><td class="n"><b>${brl(x.v)}</b></td></tr>`);
   const usedC=DCATS.filter(c=>R.socios.some(s=>R.pendC[s.id][c]>0.005));
   const dr=usedC.map(c=>`<tr><td>${c}</td>${R.socios.map(s=>`<td class="n">${R.pendC[s.id][c]>0.005?brl(R.pendC[s.id][c]):'—'}</td>`).join('')}</tr>`);
   if(dr.length)dr.push(`<tr class="tot"><td>Total</td>${R.socios.map(s=>`<td class="n">${brl(R.pendS[s.id])}</td>`).join('')}</tr>`);
-  const ln=(k,v,b)=>`<div class="ln${b?' b':''}"><span>${k}</span><span class="n">${brl(v)}</span></div>`;
-  const it=(d,dt,q,cu,ve,lu)=>`<tr><td>${d}</td><td>${fd(dt)}</td><td class="n">${nf(q)}</td><td class="n">${brl(cu)}</td><td class="n">${ve==null?'—':brl(ve)}</td><td class="n">${brl(cu*q)}</td><td class="n">${ve==null?'—':brl(ve*q)}</td><td class="n"><b class="${lu<0?'neg':'pos'}">${brl(lu)}</b></td></tr>`;
+  const it=(d,dt,q,cu,ve,lu)=>`<tr><td>${d}</td><td>${fd(dt)}</td><td class="n">${nf(q)}</td><td class="n">${brl(cu)}</td><td class="n">${ve==null?'—':brl(ve)}</td><td class="n"><b class="${lu<0?'neg':'pos'}">${brl(lu)}</b></td></tr>`;
   const vrow=x=>it(esc(x.m.cat)+(x.m.obs?' <span class="mut">· '+esc(x.m.obs)+'</span>':''),x.m.data,x.m.qtd,x.avg,num(x.m.valor)/x.m.qtd,x.lb);
-  const hist=R.vendas.filter(v=>v.ac).reverse().map(v=>`<div class="ac"><h3>Acerto ${fd(v.m.data)}</h3>
-    ${tbl(['Descrição','Data',{t:'Qtd.',n:1},{t:'Custo',n:1},{t:'Venda',n:1},{t:'Total custo',n:1},{t:'Total venda',n:1},{t:'Lucro',n:1}],[...v.ac.inc.map(vrow),vrow(v),...v.ac.ml.map(x=>it(esc(x.m.cat)+' <span class="tag p">morte</span>'+(x.m.obs?' <span class="mut">· '+esc(x.m.obs)+'</span>':''),x.m.data,x.m.qtd,x.avg,null,-x.v))])}
+  const hist=R.vendas.filter(v=>v.ac).reverse().map(v=>`<details class="ac" data-k="ac_${esc(v.m.id)}"${openS.has('ac_'+v.m.id)?' open':''}><summary><b>Acerto ${fd(v.m.data)}</b><span class="sr">dividido ${brl(v.ac.ld)}<span class="tg"></span></span></summary>
+    ${tbl(['Descrição','Data',{t:'Qtd.',n:1},{t:'Custo',n:1},{t:'Venda',n:1},{t:'Lucro',n:1}],[...v.ac.inc.map(vrow),vrow(v),...v.ac.ml.map(x=>it(esc(x.m.cat)+' <span class="tag p">morte</span>',x.m.data,x.m.qtd,x.avg,null,-x.v))])}
     ${ln('Capital devolvido a '+esc(sname(R,R.capS)),v.cap+sum(v.ac.inc.map(x=>x.cap)))}${ln('Lucro das vendas − mortes',v.ac.disp-v.ac.mv)}
-    ${R.socios.filter(s=>v.ac.re[s.id]).map(s=>ln('− Reembolso de despesas a '+esc(s.nome),v.ac.re[s.id])).join('')}${ln('Lucro dividido',v.ac.ld,1)}
-    ${R.socios.map(s=>ln('<b>'+esc(s.nome)+'</b> · '+nf(s.pct)+'% do lucro',v.ac.sh[s.id])).join('')}
-    <div class="bar" style="margin:8px 0 0"><button class="mini" data-edit="movs:${esc(v.m.id)}">Editar acerto</button></div></div>`).join('');
-  const sa=R.vendas.filter(v=>!v.ac&&!v.inAc).reverse().map(v=>`<tr><td>${fd(v.m.data)}</td><td>${nf(v.m.qtd)} ${esc(v.m.cat)}</td><td class="n">${brl(v.m.valor)}</td><td class="n">${brl(v.cap)}</td><td class="n">${brl(v.lb)}</td></tr>`);
-  const avr=[...R.av].reverse().map(r=>`<tr><td>${fd(r.data)}</td><td>${esc(sname(R,r.socio))}</td><td class="n">${brl(r.valor)}</td><td>${esc(r.obs)}</td><td class="acts">${acts('reembolsos',r.id)}</td></tr>`);
-  return bar(R)+`<div class="kpis">${kpi('Mortes a repor',brl(R.mortPend))}${kpi('Despesas a reembolsar',brl(R.despPend))}${kpi('Lucro acumulado sem acerto',brl(R.pool),1)}</div>
-  <div class="grid2"><section class="card"><h2>Mortes pendentes</h2><p class="mut">Prejuízo pelo custo médio da categoria na data da morte. Volta para ${esc(sname(R,R.capS))} no acerto em que for marcado.</p>${tbl(['Data','Lote','Categoria',{t:'Cab.',n:1},{t:'Custo médio',n:1},{t:'Prejuízo',n:1}],mr)}</section>
-  <section class="card"><h2>Despesas a reembolsar</h2><p class="mut">Por quem pagou e por categoria.</p>${dr.length?tbl(['Categoria',...R.socios.map(s=>({t:esc(s.nome),n:1}))],dr):'<p class="mut">Nada pendente.</p>'}<div class="bar" style="margin-top:12px"><button class="btn" data-act="reemb">Reembolso avulso</button></div></section></div>
-  <section class="card"><h2>Acertos feitos</h2>${hist||'<p class="mut">Nenhum acerto ainda. Use “+ Venda com acerto”.</p>'}</section>
-  <div class="grid2"><section class="card"><h2>Vendas sem acerto</h2><p class="mut">O lucro bruto delas fica acumulado e pode entrar no próximo acerto.</p>${tbl(['Data','Venda',{t:'Valor',n:1},{t:'Capital',n:1},{t:'Lucro bruto',n:1}],sa)}</section>
-  <section class="card"><h2>Reembolsos avulsos</h2>${tbl(['Data','Para',{t:'Valor',n:1},'Obs.',''],avr)}</section></div>`;
+    ${R.socios.filter(s=>v.ac.re[s.id]).map(s=>ln('− Reembolso a '+esc(s.nome),v.ac.re[s.id])).join('')}${ln('Lucro dividido',v.ac.ld,1)}
+    ${R.socios.map(s=>ln('<b>'+esc(s.nome)+'</b> · '+nf(s.pct)+'%',v.ac.sh[s.id])).join('')}
+    <div class="bar" style="margin:8px 0 0"><button class="mini" data-edit="movs:${esc(v.m.id)}">Editar acerto</button></div></details>`).join('');
+  const sa=R.vendas.filter(v=>!v.ac&&!v.inAc).reverse().map(v=>`<tr><td>${fd(v.m.data)}</td><td>${nf(v.m.qtd)} ${esc(v.m.cat)}</td><td class="n">${brl(v.m.valor)}</td><td class="n">${brl(v.lb)}</td></tr>`);
+  const avr=[...R.av].reverse().map(r=>`<tr><td>${fd(r.data)}</td><td>${esc(sname(R,r.socio))}</td><td class="n">${brl(r.valor)}</td><td>${det('r_'+r.id,esc(r.obs)+`<div class="bar" style="margin:8px 0 0">${acts('reembolsos',r.id)}</div>`)}</td></tr>`);
+  const nAc=R.vendas.filter(v=>v.ac).length;
+  return bar(R)+`<div class="kpis">${kpi('Mortes a repor',brl(R.mortPend))}${kpi('Despesas a reembolsar',brl(R.despPend))}${kpi('Lucro acumulado sem acerto',brl(R.pool),1)}</div>`
+  +sec('mp','Mortes pendentes',mp.length+' · '+brl(R.mortPend),`<p class="mut">Voltam para ${esc(sname(R,R.capS))} no acerto em que forem marcadas.</p>`+tblL('mp',['Data','Categoria',{t:'Cab.',n:1},{t:'Prejuízo',n:1}],mr))
+  +sec('dr','Despesas a reembolsar',brl(R.despPend),(dr.length?tbl(['Categoria',...R.socios.map(s=>({t:esc(s.nome),n:1}))],dr):'<p class="mut">Nada pendente.</p>')+(ro?'':'<div class="bar" style="margin-top:12px"><button class="btn" data-act="reemb">Reembolso avulso</button></div>'))
+  +sec('hist','Acertos feitos',nAc+' acerto(s)',hist||'<p class="mut">Nenhum acerto ainda.</p>')
+  +sec('sa','Vendas sem acerto',sa.length+' venda(s)','<p class="mut">O lucro bruto delas fica acumulado para o próximo acerto.</p>'+tblL('sa',['Data','Venda',{t:'Valor',n:1},{t:'Lucro bruto',n:1}],sa))
+  +sec('av','Reembolsos avulsos',R.av.length+' lançamento(s)',tblL('av',['Data','Para',{t:'Valor',n:1},''],avr));
 },
 cad(R){
   const pr=S.propriedades.map(p=>`<tr><td><b>${esc(p.nome)}</b></td><td>${esc(p.mun)}</td><td class="n">${p.area?esc(p.area)+' ha':'—'}</td><td class="acts">${acts('propriedades',p.id)}</td></tr>`);
-  const pa=S.parcerias.map(p=>`<tr><td><b>${esc(p.nome)}</b></td><td>Lucro</td><td>${(p.socios||[]).map(s=>esc(s.nome)+' '+nf(s.pct)+'%'+(s.capital?' (capital)':'')).join(' · ')}</td><td class="acts">${acts('parcerias',p.id)}</td></tr>`);
+  const pa=S.parcerias.map(p=>`<tr><td><b>${esc(p.nome)}</b></td><td>${(p.socios||[]).map(s=>esc(s.nome)+' '+nf(s.pct)+'%'+(s.capital?' (capital)':'')).join(' · ')}</td><td class="acts">${acts('parcerias',p.id)}</td></tr>`);
   const lo=S.lotes.map(l=>`<tr><td><b>${esc(l.nome)}</b></td><td>${esc((S.propriedades.find(p=>p.id===l.prop)||{}).nome)}</td><td>${esc((S.parcerias.find(p=>p.id===l.parceria)||{}).nome)}</td><td class="acts">${acts('lotes',l.id)}</td></tr>`);
-  return `<section class="card"><h2>Propriedades</h2>${tbl(['Fazenda','Município',{t:'Área',n:1},''],pr)}<div class="bar" style="margin-top:12px"><button class="btn" data-act="prop">+ Propriedade</button></div></section>
-  <section class="card"><h2>Parcerias e sócios</h2>${tbl(['Parceria','Tipo','Sócios',''],pa)}<div class="bar" style="margin-top:12px"><button class="btn" data-act="par">+ Parceria</button></div></section>
-  <section class="card"><h2>Lotes</h2><p class="mut">Cada lote fica numa fazenda e pertence a uma parceria. Transferência entre fazendas = mover gado de um lote para outro.</p>${tbl(['Lote','Fazenda','Parceria',''],lo)}<div class="bar" style="margin-top:12px"><button class="btn" data-act="lote">+ Lote</button></div></section>`;
+  const add=a=>ro?'':`<div class="bar" style="margin-top:12px"><button class="btn" data-act="${a}">+ Novo</button></div>`;
+  return sec('cp','Propriedades',S.propriedades.length+'',tbl(['Fazenda','Município',{t:'Área',n:1},''],pr)+add('prop'))
+  +sec('cpa','Parcerias e sócios',S.parcerias.length+'',tbl(['Parceria','Sócios',''],pa)+add('par'))
+  +sec('cl','Lotes',S.lotes.length+'','<p class="mut">Cada lote fica numa fazenda e pertence a uma parceria.</p>'+tbl(['Lote','Fazenda','Parceria',''],lo)+add('lote'));
 }};
 function onboarding(){
   return `<section class="card empty"><h2>Comece por aqui</h2><p>Cadastre a estrutura uma vez; depois é só lançar.</p><ol>
@@ -511,6 +528,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(ro&&(b.dataset.act||b.dataset.edit||b.dataset.del))return;
   if(b.dataset.tab){tab=b.dataset.tab;render();scrollTo(0,0);return}
+  if(b.dataset.more){const k=b.dataset.more;moreS.has(k)?moreS.delete(k):moreS.add(k);render();return}
   if(b.hasAttribute('data-close')){closeM();return}
   const a=b.dataset.act;
   if(a){({prop:()=>formProp(),par:()=>formPar(),lote:()=>formLote(),mov:()=>formMov(),venda:()=>formMov(null,{tipo:'venda',acerto:1}),desp:()=>formDesp(),reemb:()=>formReemb()})[a]?.();return}
@@ -521,6 +539,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('change',e=>{if(e.target.id==='par'){cur=e.target.value;render()}if(e.target.id==='fTipo'){fTipo=e.target.value;render()}});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.k){d.open?openS.add(d.dataset.k):openS.delete(d.dataset.k)}},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeM()});
 
 /* ---------- banco de dados (Supabase) ---------- */
